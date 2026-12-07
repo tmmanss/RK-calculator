@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>РК-калькулятор</title>
+<style>
+  :root {
+    --bg: #f3f5f9; --card: #ffffff; --ink: #1b2333; --muted: #5d6779;
+    --line: #d9dee8; --accent: #2456d6; --ok: #17794a; --okbg: #e5f5ec;
+    --warn: #8a5a00; --warnbg: #fff3d6; --bad: #b3261e; --badbg: #fde9e7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line);
+          border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  input[type=number] { width: 100%; padding: 11px 12px; font-size: 18px;
+          border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  input:focus-visible, button:focus-visible { outline: 3px solid #9db7f5; outline-offset: 1px; }
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
+  legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; }
+  .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .goals label { font-weight: 400; font-size: 15px; margin: 0; padding: 10px 12px;
+          border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .goals label:has(input:checked) { border-color: var(--accent); background: #edf2fe; }
+  .field { margin-top: 16px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  button { width: 100%; margin-top: 18px; padding: 13px; font-size: 17px; font-weight: 600;
+          color: #fff; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+  button:hover { background: #1c46b3; }
+  #result { display: none; }
+  .verdict { border-radius: 10px; padding: 14px; font-size: 17px; font-weight: 600; }
+  .verdict.ok { background: var(--okbg); color: var(--ok); }
+  .verdict.warn { background: var(--warnbg); color: var(--warn); }
+  .verdict.bad { background: var(--badbg); color: var(--bad); }
+  .big { font-size: 40px; line-height: 1.1; display: block; margin-top: 4px; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 14px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; text-align: right; }
+  .calc { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line);
+          color: var(--muted); font-size: 14px; }
+  details { color: var(--muted); font-size: 14px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  .variants { margin-top: 14px; font-size: 14px; }
+  .variants caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+  .variants tr.hit td { background: var(--okbg); }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+</style>
+</head>
+<body>
+<main>
+  <h1>РК-калькулятор</h1>
+  <p class="sub">Сколько баллов нужно набрать на экзамене, чтобы получить нужную итоговую оценку.</p>
+
+  <form class="card" id="form" novalidate>
+    <div class="row">
+      <div>
+        <label for="rk1">РК1 (0–100)</label>
+        <input type="number" id="rk1" min="0" max="100" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="rk2">РК2 (0–100)</label>
+        <input type="number" id="rk2" min="0" max="100" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <p class="hint" id="admHint">Рейтинг допуска — это среднее РК1 и РК2. К экзамену допускают от 50.</p>
+
+    <fieldset>
+      <legend>Моя цель по итоговой оценке</legend>
+      <div class="goals">
+        <label><input type="radio" name="goal" value="50"> Сдать предмет (50)</label>
+        <label><input type="radio" name="goal" value="70" checked> Стипендия (70)</label>
+        <label><input type="radio" name="goal" value="90"> Отлично (90)</label>
+        <label><input type="radio" name="goal" value="custom"> Своя:
+          <input type="number" id="custom" min="50" max="100" step="1" style="width:70px;padding:4px 6px;font-size:15px" aria-label="Своя цель"></label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="exam">Балл экзамена (необязательно)</label>
+      <input type="number" id="exam" min="0" max="100" step="1" inputmode="numeric">
+      <p class="hint">Заполните, если экзамен уже сдан, чтобы увидеть итог и букву.</p>
+    </div>
+
+    <button type="submit">Рассчитать</button>
+  </form>
+
+  <section class="card" id="result" aria-live="polite"></section>
+
+  <details class="card">
+    <summary>Как это считается</summary>
+    <p>Рейтинг допуска = (РК1 + РК2) / 2. Итог = 0,6 × рейтинг допуска + 0,4 × экзамен.</p>
+    <p>К экзамену допускают при рейтинге допуска не ниже 50. Экзамен ниже 50 баллов означает пересдачу, даже если итог выходит выше 50.</p>
+    <p>Нужный балл округляется вверх, с запасом: калькулятор не рассчитывает на округление в вашу пользу.</p>
+    <table>
+      <tr><th>Баллы</th><th>Буква</th><th>GPA</th></tr>
+      <tr><td>95–100</td><td>A</td><td>4,00</td></tr><tr><td>90–94</td><td>A−</td><td>3,67</td></tr>
+      <tr><td>85–89</td><td>B+</td><td>3,33</td></tr><tr><td>80–84</td><td>B</td><td>3,00</td></tr>
+      <tr><td>75–79</td><td>B−</td><td>2,67</td></tr><tr><td>70–74</td><td>C+</td><td>2,33</td></tr>
+      <tr><td>65–69</td><td>C</td><td>2,00</td></tr><tr><td>60–64</td><td>C−</td><td>1,67</td></tr>
+      <tr><td>55–59</td><td>D+</td><td>1,33</td></tr><tr><td>50–54</td><td>D</td><td>1,00</td></tr>
+      <tr><td>25–49</td><td>FX</td><td>0</td></tr><tr><td>0–24</td><td>F</td><td>0</td></tr>
+    </table>
+    <p>Калькулятор не заменяет официальную ведомость и не знает правил конкретного преподавателя (бонусы, штрафы за пропуски).</p>
+  </details>
+</main>
+
+<script>
+const SCALE = [
+  [95, 'A', '4,00'], [90, 'A−', '3,67'], [85, 'B+', '3,33'], [80, 'B', '3,00'],
+  [75, 'B−', '2,67'], [70, 'C+', '2,33'], [65, 'C', '2,00'], [60, 'C−', '1,67'],
+  [55, 'D+', '1,33'], [50, 'D', '1,00'], [25, 'FX', '0'], [0, 'F', '0']
+];
+
+function letter(score) {
+  for (const [min, l, gpa] of SCALE) if (score >= min) return { letter: l, gpa };
+}
+
+// Главная логика. Возвращает объект с результатом расчёта.
+function calculate(rk1, rk2, target, exam) {
+  const admission = (rk1 + rk2) / 2;
+  const out = { admission };
+
+  if (admission < 50) { out.status = 'not_admitted'; return out; }
+
+  // Считаем в целых числах (всё умножено на 10), чтобы не было ошибок дробной арифметики:
+  // 0,6 × (РК1 + РК2) / 2 = 0,3 × (РК1 + РК2).
+  const sum = rk1 + rk2;
+  const total10 = e => 3 * sum + 4 * e;              // итог × 10
+  const roundTotal = e => Math.floor((total10(e) + 5) / 10);
+  const need = Math.max(50, Math.ceil((10 * target - 3 * sum) / 4));
+  out.need = need;
+  out.maxTotal = roundTotal(100);
+  out.status = need > 100 ? 'unreachable' : 'reachable';
+  out.variants = [50, 60, 70, 80, 90, 100].map(e => {
+    const t = roundTotal(e);
+    return { exam: e, total: t, letter: letter(t).letter, ok: e >= need };
+  });
+
+  if (exam !== null) {
+    out.exam = exam;
+    out.total = roundTotal(exam);
+    out.exact = total10(exam) / 10;
+    out.examFailed = exam < 50;
+    out.grade = out.examFailed ? { letter: 'FX', gpa: '0' } : letter(out.total);
+    out.goalMet = !out.examFailed && exam >= need;
+  }
+  return out;
+}
+
+function fmt(n) { return String(n).replace('.', ','); }
+
+function readInt(id, min, max, name) {
+  const raw = document.getElementById(id).value.trim();
+  if (raw === '') return { error: `Введите ${name}.` };
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < min || n > max)
+    return { error: `${name}: нужно целое число от ${min} до ${max}.` };
+  return { value: n };
+}
+
+function variantsTable(r, T) {
+  const rows = r.variants.map(v =>
+    `<tr${v.ok ? ' class="hit"' : ''}><td>${v.exam}</td><td>${v.total}</td><td>${v.letter}</td><td>${v.ok ? 'да' : 'нет'}</td></tr>`).join('');
+  return `<table class="variants"><caption>Что будет при разных баллах экзамена</caption>
+    <tr><th>Экзамен</th><th>Итог</th><th>Буква</th><th>Цель ${T}</th></tr>${rows}</table>`;
+}
+
+function updateHint() {
+  const a = document.getElementById('rk1').value.trim(), b = document.getElementById('rk2').value.trim();
+  const el = document.getElementById('admHint');
+  const x = Number(a), y = Number(b);
+  if (a === '' || b === '' || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > 100 || y < 0 || y > 100) {
+    el.textContent = 'Рейтинг допуска — это среднее РК1 и РК2. К экзамену допускают от 50.';
+    return;
+  }
+  const adm = (x + y) / 2;
+  el.textContent = `Рейтинг допуска (среднее РК1 и РК2): ${fmt(adm)}. ` +
+    (adm >= 50 ? 'Допуск к экзамену есть (нужно от 50).' : 'Допуска к экзамену нет (нужно от 50).');
+}
+
+function render(html, cls) {
+  const box = document.getElementById('result');
+  box.style.display = 'block';
+  box.innerHTML = html;
+}
+
+let shown = false;   // результат уже показывали: дальше пересчитываем сами при изменении полей
+
+function run(silent) {
+  const rk1 = readInt('rk1', 0, 100, 'РК1');
+  const rk2 = readInt('rk2', 0, 100, 'РК2');
+  const goal = document.querySelector('input[name=goal]:checked').value;
+  const target = goal === 'custom' ? readInt('custom', 50, 100, 'Своя цель') : { value: Number(goal) };
+  const examRaw = document.getElementById('exam').value.trim();
+  const exam = examRaw === '' ? { value: null } : readInt('exam', 0, 100, 'Балл экзамена');
+
+  const err = [rk1, rk2, target, exam].find(x => x.error);
+  if (err) {
+    if (silent) document.getElementById('result').style.display = 'none';
+    else render(`<div class="verdict bad">${err.error}</div>`);
+    return;
+  }
+  shown = true;
+
+  const r = calculate(rk1.value, rk2.value, target.value, exam.value);
+  const T = target.value;
+  let html = '';
+
+  if (r.status === 'not_admitted') {
+    html = `<div class="verdict bad">Нет допуска к экзамену
+      <span class="big">${fmt(r.admission)} из 50</span></div>
+      <p class="calc">Рейтинг допуска = (${rk1.value} + ${rk2.value}) / 2 = ${fmt(r.admission)}. Для допуска нужно не меньше 50.</p>`;
+  } else if (r.exam !== undefined) {
+    const cls = r.examFailed ? 'bad' : (r.goalMet ? 'ok' : 'warn');
+    const head = r.examFailed ? 'Экзамен ниже 50: пересдача'
+               : r.goalMet ? `Цель ${T} достигнута` : `Цель ${T} не достигнута`;
+    html = `<div class="verdict ${cls}">${head}
+      <span class="big">${r.total} · ${r.grade.letter}</span></div>
+      <dl><dt>Рейтинг допуска</dt><dd>${fmt(r.admission)}</dd>
+      <dt>Экзамен</dt><dd>${r.exam}</dd>
+      <dt>GPA за предмет</dt><dd>${r.grade.gpa}</dd>
+      <dt>Нужно было на экзамене</dt><dd>${r.need > 100 ? 'больше 100' : r.need}</dd></dl>
+      <p class="calc">Итог = 0,6 × ${fmt(r.admission)} + 0,4 × ${r.exam} = ${fmt(r.exact)}, в ведомости ${r.total}.</p>`;
+  } else if (r.status === 'unreachable') {
+    const best = letter(r.maxTotal);
+    html = `<div class="verdict warn">Цель ${T} недостижима
+      <span class="big">максимум ${r.maxTotal} · ${best.letter}</span></div>
+      <dl><dt>Рейтинг допуска</dt><dd>${fmt(r.admission)}</dd>
+      <dt>Нужно на экзамене</dt><dd>${r.need} (больше 100)</dd>
+      <dt>Чтобы просто сдать</dt><dd>50 на экзамене</dd></dl>
+      <p class="calc">Даже при 100 на экзамене: 0,6 × ${fmt(r.admission)} + 0,4 × 100 = ${fmt((3 * (rk1.value + rk2.value) + 400) / 10)}.</p>` + variantsTable(r, T);
+  } else {
+    html = `<div class="verdict ok">Нужно на экзамене
+      <span class="big">не меньше ${r.need}</span></div>
+      <dl><dt>Рейтинг допуска</dt><dd>${fmt(r.admission)}</dd>
+      <dt>Цель по итогу</dt><dd>${T}</dd>
+      <dt>Максимум при 100 на экзамене</dt><dd>${r.maxTotal} · ${letter(r.maxTotal).letter}</dd></dl>
+      <p class="calc">(${T} − 0,6 × ${fmt(r.admission)}) / 0,4 = ${fmt((10 * T - 3 * (rk1.value + rk2.value)) / 4)}, округляем вверх. Экзамен ниже 50 не засчитывается, поэтому меньше 50 калькулятор не покажет.</p>` + variantsTable(r, T);
+  }
+  render(html);
+}
+
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); run(false); });
+document.getElementById('form').addEventListener('input', () => { updateHint(); if (shown) run(true); });
+document.getElementById('custom').addEventListener('focus', () => {
+  document.querySelector('input[name=goal][value=custom]').checked = true;
+});
+
+// Предзаполнение из адреса: ?rk1=80&rk2=70&goal=70&exam=65
+const q = new URLSearchParams(location.search);
+if (q.has('rk1') && q.has('rk2')) {
+  document.getElementById('rk1').value = q.get('rk1');
+  document.getElementById('rk2').value = q.get('rk2');
+  if (q.has('exam')) document.getElementById('exam').value = q.get('exam');
+  if (q.has('goal')) {
+    const radio = document.querySelector(`input[name=goal][value="${q.get('goal')}"]`);
+    if (radio) radio.checked = true;
+    else { document.querySelector('input[name=goal][value=custom]').checked = true;
+           document.getElementById('custom').value = q.get('goal'); }
+  }
+  updateHint();
+  run(false);
+}
+</script>
+</body>
+</html>
